@@ -372,7 +372,7 @@ details p{margin:0;padding-bottom:14px;color:var(--muted);font-size:15px}
 <input type="file" id="bakIn" hidden>
 <script>
 const RACE_DATE = '2027-09-19'; // dimanche du semi (AAAA-MM-JJ) : tout le plan se recale
-const PHASES=[[1,10,'Base'],[11,20,'Fondation'],[21,30,'Développement'],[31,41,'Spécifique semi'],[42,44,'Affûtage']];
+const PHASES=[[1,8,'Base'],[9,18,'Fondation'],[19,28,'Développement'],[29,39,'Spécifique semi'],[40,42,'Affûtage']]; // à tenir d’accord avec le nombre de lignes de W
 // Jetons remplacés à l’affichage selon le niveau du moment (voir « Niveau et allures ») :
 // {E} footing, {S} semi, {D} 10 km, {T} seuil, {I4} {I8} {I1} fractionné 400 m / 800 m / 1 km, {km} distance estimée, {C} consigne d’une course test, {J} consignes du jour J.
 // Une course s’écrit [jour, titre, consigne, 1, objectif en secondes]. Son titre commence par la distance (« 15 km n°1 ») ou par « Semi ».
@@ -381,13 +381,11 @@ const W=[
 ['',[['Mar','30 min course-marche','5 min de marche, puis 2 fois : 10 min course + 2 min marche, puis 1 min de marche. Total : 30 min, très lent.'],['Jeu','30 min course-marche','5 min de marche, puis 2 fois : 10 min course + 2 min marche, puis 1 min de marche. Total : 30 min, très lent.'],['Sam','20 min sans marcher',Z]]],
 ['',[['Mar','30 min course-marche','4 min de marche, puis 2 fois : 12 min course + 1 min marche. Total : 30 min, très lent.'],['Jeu','30 min course-marche','4 min de marche, puis 2 fois : 12 min course + 1 min marche. Total : 30 min, très lent.'],['Sam','25 min sans marcher',Z]]],
 ['',[['Mar','25 min footing',Z],['Jeu','25 min footing',Z],['Sam','30 min footing',Z]]],
-['Semaine allégée',[['Mar','20 min footing','Lent'],['Jeu','20 min footing','Lent'],['Sam','25 min footing','Lent']]],
 ['',[['Mar','30 min footing','Allure conversation'],['Jeu','30 min footing','Allure conversation'],['Sam','35 min footing','Allure conversation']]],
+['Semaine allégée',[['Mar','25 min footing','Lent'],['Jeu','25 min footing','Lent'],['Sam','30 min footing','Lent']]],
 ['',[['Mar','30 min footing','Allure conversation'],['Jeu','30 min + 4 lignes droites','Lignes droites : 4 accélérations de 80 m, retour en marchant'],['Sam','40 min footing','Allure conversation']]],
 ['',[['Mar','35 min footing','Allure conversation'],['Jeu','35 min + 4 lignes droites','Relâché'],['Sam','45 min footing','Allure conversation']]],
-['Semaine allégée',[['Mar','30 min footing','Facile'],['Jeu','30 min footing','Facile'],['Sam','35 min footing','Facile']]],
 ['',[['Mar','35 min footing','Facile'],['Jeu','35 min + 6 lignes droites','Relâché'],['Sam','50 min footing','Facile']]],
-['',[['Mar','40 min footing','Facile'],['Jeu','35 min + 6 lignes droites','Relâché'],['Sam','55 min footing','Facile']]],
 ['',[['Mar','40 min footing','Facile'],['Jeu','Fartlek 35 min','15 min facile, 6 × (1 min vite, 1 min facile), retour au calme. Vite : nettement plus rapide que ton footing, sans sprinter.'],['Sam','55 min footing','Facile']]],
 ['Semaine course',[['Mar','30 min footing','Facile'],['Jeu','25 min + 3 lignes droites','Pour avoir des jambes dimanche'],['Dim','5 km n°1','Objectif sous 29 min. Première course : pars à 6:00/km sur les 2 premiers km, accélère ensuite si tu es bien. Ce chrono sert surtout à régler tes allures. Après l’arrivée, trottine 10 min très lentement.',1,1740]]],
 ['',[['Mar','40 min footing','Facile'],['Jeu','Fartlek 40 min','15 min facile, 8 × (1 min vite, 1 min facile), retour au calme. Vite : nettement plus rapide que ton footing, sans sprinter.'],['Sam','60 min footing',K]]],
@@ -427,11 +425,13 @@ const W=[
 // Elle s’écrit [jour, titre, consigne, 0, 0, 1] : le 6e élément la marque comme facultative. Elle n’est jamais comptée dans les séances du plan.
 W.forEach((w,k)=>{
   const n=k+1;if(w[1].some(s=>s[3]))return;
-  w[1].push(['Dim',(n<=10?30:n<=30?40:n<=41?45:30)+' min de cardio doux','Facultatif. Vélo, natation ou marche rapide, sans forcer : tu dois pouvoir parler. Si tu es fatigué, saute-la.',0,0,1]);
+  w[1].push(['Dim',(n<=8?30:n<=28?40:n<=39?45:30)+' min de cardio doux','Facultatif. Vélo, natation ou marche rapide, sans forcer : tu dois pouvoir parler. Si tu es fatigué, saute-la.',0,0,1]);
 });
+const NW=W.length; // nombre de semaines du plan : rien d’autre n’écrit cette durée en dur
 /* ---------- Outils ---------- */
 const DAY={Mar:1,Jeu:3,Sam:5,Dim:6};
-const PFX='semi27v2:';
+const PFX='semi27v3:'; // v3 : plan de 42 semaines. Les données de l’ancien plan (v2) ne correspondent plus aux mêmes semaines.
+try{Object.keys(localStorage).filter(k=>k.startsWith('semi27v2:')).forEach(k=>localStorage.removeItem(k))}catch(e){}
 let LV={},persistAsked=false;
 const store={get:k=>{try{return localStorage.getItem(PFX+k)}catch(e){return null}},set:(k,v)=>{LV={};
   if(!persistAsked){persistAsked=true;try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist().catch(()=>{})}catch(e){}} // demande au navigateur de ne pas purger ces données
@@ -451,7 +451,7 @@ const words=s=>{const m=Math.floor(s/60),x=s%60;return [m?m+' min':'',x?x+' s':'
 const say=s=>{const m=Math.floor(s/60),x=Math.round(s%60);return (m?m+(m>1?' minutes':' minute'):'')+(x?' '+x+(m?'':' secondes'):'')};
 
 const race=new Date(RACE_DATE+'T00:00:00');
-const mon0=new Date(race);mon0.setDate(race.getDate()-6-43*7);
+const mon0=new Date(race);mon0.setDate(race.getDate()-6-(NW-1)*7);
 const wStart=n=>{const d=new Date(mon0);d.setDate(d.getDate()+(n-1)*7);return d};
 const sDate=(n,day)=>{const d=wStart(n);d.setDate(d.getDate()+DAY[day]);return d};
 const f=(d,o)=>d.toLocaleDateString('fr-FR',o);
@@ -462,8 +462,8 @@ function clock(){ // recalcule le jour courant : l’app peut rester ouverte plu
   const t=new Date();t.setHours(0,0,0,0);
   if(today&&t.getTime()===today.getTime())return false;
   today=t;cur=1;LV={}; // le niveau dépend des courses déjà passées, donc du jour
-  for(let n=1;n<=44;n++){const s=wStart(n),e=new Date(s);e.setDate(e.getDate()+7);if(today>=s&&today<e)cur=n}
-  if(today>=race)cur=44;
+  for(let n=1;n<=NW;n++){const s=wStart(n),e=new Date(s);e.setDate(e.getDate()+7);if(today>=s&&today<e)cur=n}
+  if(today>=race)cur=NW;
   const left=Math.round((race-today)/864e5);
   $('days').textContent=left>0?`J-${left}`:'🏁';
   return true;
@@ -710,15 +710,15 @@ function raceCard({n,i,goal,title,km}){
 
 /* ---------- Écran Aujourd’hui ---------- */
 function nextUp(){ // la séance du jour si elle existe, sinon la prochaine pas encore faite
-  for(let n=cur;n<=44;n++){
+  for(let n=cur;n<=NW;n++){
     const ss=W[n-1][1];
     for(let i=0;i<ss.length;i++){if(ss[i][5])continue;const d=sDate(n,ss[i][0]);if(d.getTime()===today.getTime()||(d>today&&!isDone(n,i)))return {n,i,d}}
   }
   return null;
 }
 function renderHome(){
-  const up=nextUp(),started=today>=mon0,dayN=Math.max(0,Math.min(308,(today-mon0)/864e5+1));
-  let h=liveCard()+welcomeCard()+`<section class="prog"><div class="prog-t">${started?`<b>Semaine ${cur}</b> sur 44 · ${phase(cur)}`:`<b>Début ${f(mon0,{weekday:'long',day:'numeric',month:'long'})}</b> · 44 semaines`}</div>
+  const up=nextUp(),started=today>=mon0,dayN=Math.max(0,Math.min(NW*7,(today-mon0)/864e5+1));
+  let h=liveCard()+welcomeCard()+`<section class="prog"><div class="prog-t">${started?`<b>Semaine ${cur}</b> sur ${NW} · ${phase(cur)}`:`<b>Début ${f(mon0,{weekday:'long',day:'numeric',month:'long'})}</b> · ${NW} semaines`}</div>
     <div class="track">${PHASES.map(([a,b])=>`<i style="flex:${b-a+1}"><b style="width:${100*Math.max(0,Math.min(1,(dayN-(a-1)*7)/((b-a+1)*7)))}%"></b></i>`).join('')}</div>
     <div class="prog-b"><span>${short(mon0)}</span><span>Semi · ${f(race,{day:'numeric',month:'short',year:'numeric'})}</span></div></section>`;
   if(up){
@@ -731,7 +731,7 @@ function renderHome(){
     </section>`;
   }else{
     const fin=RACES[RACES.length-1],t=result(fin.n);
-    h+=`<section class="hero done"><div class="hero-m" data-open="${fin.n},${fin.i}" role="button" tabindex="0"><span class="kick">${t?'Semi-marathon':'Plan terminé'}</span><h2>${t?ft(t)+' 🏁':'Bravo 🏁'}</h2><p>${t?(t<=GOAL?'Objectif 1h45 réussi. Bravo !':`Objectif 1h45 manqué de ${words(Math.round(t-GOAL))}. Tu as couru un semi : bravo.`):'Les 44 semaines sont derrière toi. Touche ici pour entrer ton chrono du semi.'}</p></div></section>`;
+    h+=`<section class="hero done"><div class="hero-m" data-open="${fin.n},${fin.i}" role="button" tabindex="0"><span class="kick">${t?'Semi-marathon':'Plan terminé'}</span><h2>${t?ft(t)+' 🏁':'Bravo 🏁'}</h2><p>${t?(t<=GOAL?'Objectif 1h45 réussi. Bravo !':`Objectif 1h45 manqué de ${words(Math.round(t-GOAL))}. Tu as couru un semi : bravo.`):'Les '+NW+' semaines sont derrière toi. Touche ici pour entrer ton chrono du semi.'}</p></div></section>`;
   }
   const hard=feelList().filter(x=>x.foot).slice(-3);
   if(hard.length===3&&hard.every(x=>x.v===3))h+=`<div class="note warn" style="margin:-12px 0 24px">Tes trois derniers footings étaient durs pour le souffle. Ralentis franchement, marche si besoin, et parles-en à un médecin si ça ne s’arrange pas.</div>`;
@@ -745,7 +745,7 @@ function renderHome(){
     const d=sDate(nr.n,'Dim'),days=Math.round((d-today)/864e5);
     h+=`<div class="sec-h"><h3>Prochaine course</h3></div><div class="list"><button class="srow race" data-open="${nr.n},${nr.i}"><span class="sday"><b>${f(d,{month:'short'}).replace('.','')}</b>${d.getDate()}</span><span class="sbody"><b>${nr.title}</b><small>${days===0?'Aujourd’hui':days===1?'Demain':days<14?`Dans ${days} jours`:`Dans ${Math.round(days/7)} semaines`}</small></span><span class="goal">${ft(nr.goal)}<small>objectif</small></span></button></div>`;
   }
-  let nDone=0;try{nDone=Object.keys(localStorage).filter(k=>/^semi27v2:w\d+:s\d+$/.test(k)).length}catch(e){}
+  let nDone=0;try{nDone=Object.keys(localStorage).filter(k=>/^semi27v3:w\d+:s\d+$/.test(k)).length}catch(e){}
   const bak=+store.get('bak')||0,bakAge=Math.floor((Date.now()-bak)/864e5);
   if(nDone>=3&&bakAge>30)h+=`<p class="hint" style="margin:-8px 6px 0">${bak?`Dernière sauvegarde il y a ${bakAge} jours.`:'Tes séances ne sont pas encore sauvegardées.'} <button class="link" id="bakHint">Exporter</button></p>`;
   $('v-home').innerHTML=h;
@@ -892,7 +892,7 @@ function openSession(n,i){
   <button class="btn primary big" data-go="${n},${i}">${IC.play}Démarrer la séance</button>
   <div class="btn-row">${M.opt?'':`<button class="btn" id="shGpx">${IC.up}Importer un GPX</button>`}<button class="btn${done?' on':''}" id="shDone">${IC.check}${done?'Faite':'Marquer faite'}</button></div>
   ${done?feelRow(n,i,M):''}
-  ${M.isRace?`<div class="res"><label for="resIn">Mon chrono officiel</label><div class="res-row"><input id="resIn" inputmode="decimal" autocomplete="off" placeholder="${km>12?'1:18:30':'52:30'}" value="${man?ft(res):''}"><button id="resOk">Valider</button></div><small>${res?(man?'Pris en compte.':`Mesuré par GPS : ${ft(res)}. Entre ton chrono officiel s’il est différent.`)+(n===44?'':' Tes allures des semaines suivantes sont calculées dessus.'):(n===44?'Entre-le après la course pour en garder la trace.':'Entre-le après la course : tes allures des semaines suivantes seront calculées dessus.')+` Tape juste les chiffres : ${km>12?'11830 pour 1:18:30':'5230 pour 52:30'}.`}</small></div>`:''}
+  ${M.isRace?`<div class="res"><label for="resIn">Mon chrono officiel</label><div class="res-row"><input id="resIn" inputmode="decimal" autocomplete="off" placeholder="${km>12?'1:18:30':'52:30'}" value="${man?ft(res):''}"><button id="resOk">Valider</button></div><small>${res?(man?'Pris en compte.':`Mesuré par GPS : ${ft(res)}. Entre ton chrono officiel s’il est différent.`)+(n===NW?'':' Tes allures des semaines suivantes sont calculées dessus.'):(n===NW?'Entre-le après la course pour en garder la trace.':'Entre-le après la course : tes allures des semaines suivantes seront calculées dessus.')+` Tape juste les chiffres : ${km>12?'11830 pour 1:18:30':'5230 pour 52:30'}.`}</small></div>`:''}
   <div class="note warn" id="shMsg" hidden></div>
   ${rs.length?`<h3>Sorties enregistrées</h3><div class="list" style="margin-bottom:0">${rs.map(runRow).join('')}</div>`:''}
   <h3>Déroulé${M.secs?' · '+hmin(M.secs):''}</h3><ol class="steps">${list}</ol>`);
@@ -955,7 +955,7 @@ let view='home';
 function refresh(){
   clock(); // minuit a pu passer pendant que l’app était ouverte
   $('hdrT').textContent=VIEWS[view][1];
-  $('hdrK').textContent=view==='home'?f(today,{weekday:'long',day:'numeric',month:'long'}):view==='plan'?'44 semaines · '+RACES.length+' courses':'Objectif 1h45 au semi';
+  $('hdrK').textContent=view==='home'?f(today,{weekday:'long',day:'numeric',month:'long'}):view==='plan'?NW+' semaines · '+RACES.length+' courses':'Objectif 1h45 au semi';
   ({home:renderHome,plan:renderPlan,prog:renderProg})[view]();
 }
 function show(v){
@@ -1164,7 +1164,7 @@ function bakMsg(t){const m=$('bakMsg');m.textContent=t;m.hidden=false}
 $('bakOut').onclick=()=>{
   const data={},d=new Date(),day=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
   try{Object.keys(localStorage).filter(k=>k.startsWith(PFX)).forEach(k=>data[k.slice(PFX.length)]=localStorage.getItem(k))}catch(e){}
-  const name='semi2027-sauvegarde-'+day+'.json',json=JSON.stringify({app:'semi27',v:2,date:d.toISOString(),data});
+  const name='semi2027-sauvegarde-'+day+'.json',json=JSON.stringify({app:'semi27',v:3,date:d.toISOString(),data});
   const done=msg=>{store.set('bak',String(Date.now()));bakMsg(msg)};
   const download=()=>{
     const a=document.createElement('a'),url=URL.createObjectURL(new Blob([json],{type:'application/json'}));
@@ -1182,6 +1182,7 @@ $('bakIn').onchange=async e=>{
   let old=null;
   try{
     const o=JSON.parse(await file.text());
+    if(o&&o.app==='semi27'&&o.v!==3){bakMsg('Cette sauvegarde vient de l’ancien plan de 44 semaines : ses semaines ne correspondent plus.');return}
     if(!o||o.app!=='semi27'||!o.data||typeof o.data!=='object')throw 0;
     const ent=Object.entries(o.data).filter(([k,v])=>BAK_KEY.test(k)&&typeof v==='string');
     if(typeof o.data.runs==='string'&&!Array.isArray(JSON.parse(o.data.runs)))throw 0;
